@@ -322,6 +322,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   text-transform: uppercase;
   color: var(--ink-muted);
   position: relative;
+  white-space: nowrap;
   transition: color var(--duration-micro) var(--ease-smooth);
 }
 
@@ -381,6 +382,8 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   text-transform: uppercase;
   padding: 10px 24px;
   border: 1px solid var(--ink-ghost);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--duration-normal) var(--ease-smooth);
   position: relative;
   overflow: hidden;
@@ -3383,6 +3386,18 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
    RESPONSIVE
    ============================================================ */
 
+@media (min-width: 769px) and (max-width: 1180px) {
+  .nav-container { padding-inline: var(--space-md); }
+
+  .nav-links {
+    flex: 1;
+    justify-content: space-evenly;
+    gap: 0;
+  }
+
+  .nav-link + .nav-link::before { display: none; }
+}
+
 @media (max-width: 900px) {
   .gallery-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -3418,6 +3433,10 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
     top: var(--nav-height);
     left: 0;
     right: 0;
+    max-height: calc(100dvh - var(--nav-height));
+    overflow-y: auto;
+    visibility: hidden;
+    pointer-events: none;
     background: rgba(250, 249, 247, 0.98);
     backdrop-filter: blur(20px);
     flex-direction: column;
@@ -3430,10 +3449,13 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   }
 
   .nav-links.open {
+    visibility: visible;
+    pointer-events: auto;
     transform: translateY(0);
     opacity: 1;
   }
 
+  .nav-links > a { flex-shrink: 0; }
   .nav-menu-btn { display: flex; }
 
   .hero-cta {
