@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<title>MAPLE 代码审阅</title>
+<link rel="icon" href="../favicon.svg">
+<style>
+:root{
+  --z:1.5;--bg:#fff;--bg2:#f6f8fa;--bg3:#e7ebef;--fg:#1f2328;--fg2:#57606a;--line:#d1d9e0;--accent:#0969da;--ok:#1a7f37;--bad:#c21f2c;
+  --add:#e1f9e7;--addn:#aceebb;--addw:#8fe3a4;--del:#ffecea;--deln:#ffcecb;--delw:#ffb0ab;
+  --ink:#08695d;--paper:#eaf7f3;--rule:#9fd0c6;--note:#fff3bf;--ran:#8250df;
+  --kw:#c21f2c;--str:#0a3069;--com:#59636e;--num:#0550ae;--fn:#7a3fd1;--dec:#8a3600;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Roboto Mono","Liberation Mono",monospace;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0d1117;--bg2:#151b23;--bg3:#262d36;--fg:#e6edf3;--fg2:#a2aab4;--line:#3d444d;--accent:#58a6ff;--ok:#4ac65b;--bad:#ff7069;
+  --add:#11271d;--addn:#1b4721;--addw:#246c36;--del:#2b181c;--deln:#5a282a;--delw:#83302f;
+  --ink:#6ce3cc;--paper:#10261f;--rule:#2c6656;--note:#3a3310;--ran:#a980f5;
+  --kw:#ff7b72;--str:#a5d6ff;--com:#9aa4af;--num:#79c0ff;--fn:#d2a8ff;--dec:#ffa657;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;color-scheme:light dark}
+html:has(dialog[open]){overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:calc(13px*var(--z))/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-wrap:anywhere}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:46px;padding:4px 14px}
+button:disabled{opacity:.4}
+button.go{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+[hidden]{display:none!important}
+small,.s{font-size:calc(11px*var(--z));color:var(--fg2)}
+.plus{color:var(--ok);font-weight:600}.minus{color:var(--bad);font-weight:600}
+h1,h2,h3{line-height:1.35;margin:0}
+
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:6px;background:var(--bg2);border-bottom:1px solid var(--line);padding:max(5px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 5px max(8px,env(safe-area-inset-left))}
+#top button{flex:none;min-width:46px;padding:0 10px;background:none;border-color:transparent;font-size:19px;font-weight:600}
+#ttl{flex:1;min-width:0;line-height:1.3}
+#ttl b,#ttl small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#ttl b{font-size:min(calc(13px*var(--z)),21px)}
+#ttl small{font-size:min(calc(10.5px*var(--z)),17px);min-height:1.3em}
+main{max-width:1000px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+main.wide{padding:0}
+#bar{position:fixed;inset:auto 0 0;z-index:5;display:flex;gap:6px;justify-content:center;background:var(--bg2);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#bar button{font-size:min(calc(12px*var(--z)),4.8vw,20px);padding:2px 8px;min-width:50px;white-space:nowrap;line-height:1.2}
+#bar .go{flex:1;max-width:340px}
+
+.card{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;background:var(--bg);color:var(--fg);text-decoration:none;font-weight:400}
+.card h2{font-size:calc(15px*var(--z))}
+.card.hot{background:var(--paper);border-color:var(--rule)}
+.meter{height:8px;border-radius:4px;background:var(--bg3);overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:var(--ink)}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:12px -14px;padding:2px 14px;scrollbar-width:none}
+.tabs button{flex:none;border-radius:23px;line-height:1.25}
+.tabs button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.field{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:max(16px,calc(13px*var(--z)))}
+.dir{font:600 calc(11px*var(--z))/1.4 var(--mono);color:var(--fg2);margin:18px 0 2px}
+.f{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 0;color:var(--fg);text-decoration:none;font-weight:400}
+.f b{font:600 calc(12.5px*var(--z))/1.4 var(--mono)}
+.f .n{white-space:nowrap;font:calc(11px*var(--z))/1.7 var(--mono)}
+.f .t{grid-column:1/-1;font-size:calc(11.5px*var(--z));line-height:1.5;color:var(--fg2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.f.done b{color:var(--fg2);font-weight:400}.f.done b::before{content:"✓ ";color:var(--ok);font-weight:700}
+.tag{font:600 calc(10px*var(--z))/1.5 sans-serif;border:1px solid;border-radius:6px;padding:0 6px;vertical-align:2px}
+.tag.D{color:var(--bad)}.tag.R{color:var(--accent)}
+
+.head{padding:12px 14px;border-bottom:1px solid var(--line)}
+.head .p{font:calc(11px*var(--z))/1.45 var(--mono);color:var(--fg2)}
+.head label{display:flex;align-items:center;gap:10px;min-height:46px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
+.why{background:var(--paper);border-left:4px solid var(--rule);padding:10px 14px;font-size:calc(12.5px*var(--z))}
+.why b{color:var(--ink)}.why p{margin:0 0 8px}.why p:last-child{margin:0}
+summary{min-height:44px;display:flex;align-items:center;color:var(--ink);cursor:pointer;font-weight:600}
+summary::after{content:"▾";margin-left:8px}details[open]>summary::after{content:"▴"}
+
+/* one gutter, half-width indentation and hanging wraps keep code readable on a narrow screen */
+#code{font:calc(12px*var(--z))/1.5 var(--mono);padding-bottom:12px}
+.ck{content-visibility:auto}
+.l{display:flex;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.l:active{filter:brightness(.93)}
+.l .n{flex:none;width:calc(var(--g)*1ch + 9px);padding:0 4px 0 2px;text-align:right;font-size:.68em;line-height:2.2;color:var(--fg2);user-select:none;-webkit-user-select:none;background:var(--bg)}
+.l code{flex:1;min-width:0;font:inherit;white-space:pre-wrap;padding:0 4px 0 calc(var(--d)*.5ch + 1.6ch);text-indent:calc(var(--d)*-.5ch - 1.2ch)}
+.l code i{font-style:normal;font-size:.5em}
+.l.a code{background:var(--add)}.l.a .n{background:var(--addn);color:var(--fg)}
+.l.x code{background:var(--del)}.l.x .n{background:var(--deln);color:var(--fg)}
+.l.ran .n{box-shadow:inset 4px 0 var(--ran)}
+.l.at .n,.l.at code{box-shadow:inset 0 2px var(--accent),inset 0 -2px var(--accent)}
+.l.eof{padding:0 14px;color:var(--fg2);font-size:.8em;cursor:default}
+ins,del{text-decoration:none;border-radius:3px}ins{background:var(--addw)}del{background:var(--delw)}
+.nowrap{overflow-x:auto}.nowrap .in{display:inline-block;min-width:100%}
+.nowrap .ck{content-visibility:visible}.nowrap .l code{white-space:pre;padding-left:1ch;text-indent:0}.nowrap .l .n{position:sticky;left:0}
+.nowrap .l code i{font-size:1em}
+.nowrap :is(.tip,.memo,.gap){position:sticky;left:0;width:100vw;max-width:1000px}
+.gap{display:block;width:100%;border:0;border-radius:0;background:var(--bg3);color:var(--accent);font:calc(11.5px*var(--z))/1.4 sans-serif;text-align:left;padding:8px 14px}
+.tip,.memo{font:calc(12px*var(--z))/1.55 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;padding:9px 12px;background:var(--paper);border-left:4px solid var(--ink)}
+.tip+.tip{border-top:1px solid var(--rule)}
+.tip small{color:var(--ink);font-weight:600;display:block}
+.memo{background:var(--note);border-color:#c69000;display:block;width:100%;border-width:0 0 0 4px;border-radius:0;text-align:left;white-space:pre-wrap;color:var(--fg)}
+.noguide .tip{display:none}
+.tk-kw{color:var(--kw)}.tk-str{color:var(--str)}.tk-com{color:var(--com)}.tk-num,.tk-self{color:var(--num)}.tk-fn{color:var(--fn);font-weight:600}.tk-dec{color:var(--dec)}
+.end{padding:16px 14px 70vh}
+
+dialog{border:0;padding:0;color:var(--fg);background:var(--bg);position:fixed;inset:auto 0 var(--kb,0px);margin:0 auto;width:100%;max-width:680px;max-height:min(82dvh,calc(100dvh - var(--kb,0px) - 12px));overflow:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;box-shadow:0 -6px 40px #0005}
+dialog::backdrop{background:#0007}
+.sh{padding:0 16px max(18px,env(safe-area-inset-bottom))}
+.sh header{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;background:var(--bg);padding:10px 0 6px;margin-bottom:4px}
+.sh header b{flex:1;min-width:0;font-size:calc(13px*var(--z));line-height:1.35;outline:0}
+.sh header button{flex:none;min-width:46px;padding:0}
+.sh pre{font:calc(11.5px*var(--z))/1.5 var(--mono);white-space:pre-wrap;margin:0 0 6px;padding:6px 10px;border-radius:8px;background:var(--bg3)}
+.sh pre.a{background:var(--add)}.sh pre.x{background:var(--del)}
+.sh textarea{width:100%;min-height:5.5em;resize:vertical}
+.sh .why{margin:10px 0;border-radius:0 10px 10px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.row button{flex:1 1 auto}
+.row.keep{position:sticky;bottom:0;margin:0;padding:8px 0;background:var(--bg)}
+.row button[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.o{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+.o b{font:600 calc(11.5px*var(--z))/1.45 var(--mono)}.o.at{box-shadow:inset 4px 0 var(--accent);padding-left:12px}
+.o span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:calc(11.5px*var(--z));color:var(--fg2);line-height:1.5}
+.doc table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.88em}.doc td,.doc th{border:1px solid var(--line);padding:6px 8px;min-width:6em;text-align:left;vertical-align:top}
+.doc code{font-family:var(--mono);font-size:.88em;background:var(--bg3);border-radius:4px;padding:0 4px}.doc :is(h1,h2,h3){margin:1.2em 0 .4em}.doc h1{font-size:1.3em}.doc h2{font-size:1.2em}.doc h3{font-size:1.08em}.doc ul,.doc ol{padding-left:1.3em}.doc blockquote{margin:0;padding-left:12px;border-left:4px solid var(--rule)}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;width:max-content;max-width:88vw;background:var(--fg);color:var(--bg);border-radius:12px;padding:10px 16px}
+form .go{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<header id="top" hidden><button id="back" aria-label="返回">‹</button><div id="ttl"><b></b><small></small></div><button id="aa" aria-label="字号与显示设置">Aa</button></header>
+<main id="main"><p>正在打开…</p></main>
+<nav id="bar" aria-label="审阅操作" hidden></nav>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>这个页面需要 JavaScript。</noscript>
+<script>
+(()=>{'use strict';
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const main=$('#main'),bar=$('#bar'),sheet=$('#sheet'),topbar=$('#top');
+
+/* ---------- saved on this device */
+const KEY='maple-review.v1.';
+const S={zoom:1.5,wrap:true,guide:true,whole:false,seen:{},notes:[],drafts:{},last:null,tab:{}};
+const load=()=>{for(const k in S)try{S[k]=JSON.parse(localStorage.getItem(KEY+k))??S[k]}catch{}};load();
+/* one key per field, re-read before each change: an older tab must never overwrite newer notes */
+function change(k,fn){
+  let old=S[k];try{old=JSON.parse(localStorage.getItem(KEY+k))??old}catch{}
+  const now=fn(old);
+  try{localStorage.setItem(KEY+k,JSON.stringify(now));S[k]=now;return true}catch{S[k]=old;toast('浏览器没能保存，请先把内容复制出去');return false}
+}
+const setZoom=()=>document.documentElement.style.setProperty('--z',S.zoom);setZoom();
+function refresh(){load();setZoom();if(!root)return;if(V){const i=V.cur;draw();if(i>=0)jump(i)}else render()}
+addEventListener('storage',e=>/\.(notes|seen)$/.test(e.key)?refresh():load());addEventListener('pageshow',e=>e.persisted&&refresh());
+const toastEl=$('#toast');let toastT;
+/* an open sheet covers everything outside it, so the message goes inside */
+function toast(t){const e=toastEl;(sheet.open?sheet:document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3200)}
+
+/* ---------- unlock and decrypt */
+let key,root,meta;
+const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('maple-review',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>no(q.error);
+  q.onsuccess=()=>{const t=q.result.transaction('k',mode),r=fn(t.objectStore('k'));t.oncomplete=()=>{q.result.close();ok(r.result)};t.onerror=()=>no(t.error)}});
+async function derive(text){
+  const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(text.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(meta.salt),c=>c.charCodeAt()),iterations:meta.iterations},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+}
+const get=(u,o)=>fetch(u,o).catch(()=>{throw Error('没连上网站，请检查网络后重试。')});
+async function unseal(name,k=key){
+  const r=await get(`d/${name}.bin`);
+  if(r.status===404)throw Error('网站上的快照已经更新，请刷新页面。');
+  if(!r.ok)throw Error('下载失败（'+r.status+'）');
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:Uint8Array.from(name.match(/../g),h=>parseInt(h,16))},k,await r.arrayBuffer());
+  return new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
+async function start(){
+  if(!window.isSecureContext||!window.DecompressionStream||!crypto.subtle)throw Error('这个浏览器打不开加密快照。请用 https 网址，并换用较新的 Chrome、Edge 或 Safari（16.4 以上）。');
+  meta=await(await get('meta.json',{cache:'no-store'})).json();
+  const saved=await idb('readonly',s=>s.get('key')).catch(()=>null);
+  if(saved?.salt===meta.salt)try{root=await unseal(meta.root,saved.key);key=saved.key}catch(e){if(e.name!=='OperationError')throw e}
+  return key?enter():lock();
+}
+function lock(){
+  topbar.hidden=bar.hidden=true;main.className='';
+  main.innerHTML=`<form style="max-width:460px;margin:8vh auto"><h1 style="font-size:calc(18px*var(--z))">MAPLE 代码审阅</h1>
+    <p>这里是加密的代码快照，只供作者本人审阅。</p><label for="pw">密码</label>
+    <input class="field" id="pw" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="font-family:var(--mono)" placeholder="xxxx-xxxx-xxxx-xxxx">
+    <p class="s">大小写和横线都不用管。输对一次后，这台设备会记住。</p><button class="go">打开</button><p id="err" class="minus" role="alert"></p></form>`;
+  $('form').onsubmit=async e=>{e.preventDefault();const b=$('.go'),err=$('#err');b.disabled=true;b.textContent='正在解锁…';err.textContent='';
+    try{const k=await derive($('#pw').value);root=await unseal(meta.root,k);key=k;
+      await idb('readwrite',s=>s.put({key:k,salt:meta.salt},'key')).catch(()=>toast('浏览器没能记住密码，下次还要再输'));navigator.storage?.persist?.();await enter()}
+    catch(x){err.textContent=x.name==='OperationError'?'密码不对，请再看一遍。':x.message;b.disabled=false;b.textContent='打开'}};
+}
+function enter(){return new URLSearchParams(location.search).has('explain')?explainer():render()}
+
+/* ---------- the explainer keeps its own page; only its links are redirected */
+async function explainer(){
+  const html=await unseal(root.explain);
+  document.open();document.write(html);document.close();
+  document.head.insertAdjacentHTML('beforeend',`<style>
+    @media(max-width:1100px){#page{padding-bottom:110px;overflow-wrap:anywhere}#toc a{padding:10px}}
+    #tohub{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:60;background:var(--fg);color:var(--bg);border-radius:24px;padding:10px 18px;font-size:17px;box-shadow:0 3px 14px #0006}</style>`);
+  /* its sizes are fixed px: scale the small ones for phones, leave headings and drawings alone */
+  if(innerWidth<=1100)(function grow(rules){for(const q of rules){if(q.cssRules?.length)grow(q.cssRules);if(!q.style||/(^|[\s>])(svg|text)\b/.test(q.selectorText))continue;
+    const k=q.style.fontSize?'font-size':'font',v=q.style.getPropertyValue(k),n=/([\d.]+)px/.exec(v);if(n&&n[1]<18)q.style.setProperty(k,v.replace(n[0],Math.max(n[1],n[1]*S.zoom*.92).toFixed(1)+'px'))}})([...document.styleSheets].flatMap(x=>[...x.cssRules]));
+  document.body.insertAdjacentHTML('beforeend','<a id="tohub" href="./">‹ 代码审阅</a>');
+  const target=a=>{const u=new URL(a.href),q=u.searchParams,doc=/^\/data\/(\w+)\.md$/.exec(u.pathname);
+    if(doc)return'./#/doc/'+doc[1];
+    if(!u.search)return'./';
+    if(u.pathname==='/explain/')return'./?explain&'+u.search.slice(1)+u.hash;
+    const r=root.routes.find(r=>r.branch===q.get('head')&&r.base===q.get('base')),p=q.get('file');
+    if(!r||p&&!r.files.some(f=>f.p===p))return'';
+    return'./#/'+r.id+(p?'/f/'+encodeURIComponent(p)+(q.get('line')?'@'+(q.get('side')==='old'?'o':'n')+q.get('line'):''):'')};
+  /* single-commit comparisons are not in the snapshot: once the page has drawn itself, stop colouring them as links */
+  setTimeout(()=>$$('a[href^="/"]').forEach(a=>{if(!target(a))a.style.color='inherit'}));
+  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="/"]');if(!a)return;e.preventDefault();e.stopPropagation();
+    const to=target(a);if(to)location.href=to;else alert('这个对比或文件没有放进手机版，请在电脑上打开。')},true);
+}
+
+/* ---------- pages */
+const GROUPS=[['mod','改动原有文件'],['new','新增文件'],['tests','测试'],['other','脚本与文档']];
+const base=p=>p.split('/').pop(),dir=p=>p.split('/').slice(0,-1).join('/');
+const seenKey=(r,f)=>`${r.id}:${f.b.map(x=>(x||'').slice(0,10)).join('>')}:${f.p}`;
+const seen=(r,f)=>!!S.seen[seenKey(r,f)];
+const mark=(r,f,on)=>change('seen',o=>{const {[seenKey(r,f)]:_,...rest}=o;return on?{...rest,[seenKey(r,f)]:1}:rest});
+const fileHash=(r,f,at='')=>`#/${r.id}/f/${encodeURIComponent(f.p)}${at&&'@'+at}`;
+const stat=f=>`<span class="plus">+${f.a}</span> <span class="minus">−${f.d}</span>`;
+const count=(r,g)=>{const a=r.files.filter(f=>f.g===g);return[a.filter(f=>seen(r,f)).length,a.length]};
+const notesOf=(r,f)=>S.notes.filter(n=>n.r===r.id&&n.p===f.p&&f.b.includes(n.blob));
+
+let V=null,ticket=0,prev=null,here=null,replacing=false;const scrolls={};
+const go=(h,rep)=>{if(h===location.hash)return render();replacing=!!rep;rep?location.replace(h):location.hash=h};
+addEventListener('hashchange',()=>{if(!root)return;if(!replacing)prev=here;replacing=false;sheet.open&&sheet.close();render()});
+history.scrollRestoration='manual';
+
+function title(b,s,up){$('#ttl b').textContent=b;$('#ttl small').textContent=s||'';$('#ttl small').hidden=!s;$('#back').dataset.up=up||'';$('#back').textContent=up?'‹':'⌂';document.title=b+' · MAPLE 代码审阅'}
+$('#back').onclick=()=>{const up=$('#back').dataset.up;if(!up)location.href='../index.html';else if(prev===up||GROUPS.some(g=>prev===up+'/'+g[0]))history.back();else go(up)};
+
+function render(){
+  const h=decodeURI(location.hash)===''?'#/':location.hash;here=h;V=null;ticket++;topbar.hidden=false;bar.hidden=true;main.className='';
+  const [,id='',kind='',...rest]=h.split('/'),r=root.routes.find(r=>r.id===id);
+  if(r&&kind==='f'){const [p,at]=rest.join('/').split('@'),f=r.files.find(f=>f.p===decodeURIComponent(p));if(f)return fileView(r,f,at)}
+  if(r&&kind==='log')logView(r);else if(r)listView(r,kind);else if(id==='notes')notesView();else if(id==='doc'&&root.docs[kind])docView(kind);else home();
+  scrollTo(0,scrolls[h]||0);
+}
+const resume=(r)=>{const l=S.last,x=l&&root.routes.find(q=>q.id===l.r),f=x?.files.find(f=>f.p===l.p);
+  return f&&(!r||r===x)?`<a class="card hot" href="${fileHash(x,f,l.at)}"><small>继续上次看到的地方 · ${esc(x.name)}</small><br><b style="font-family:var(--mono)">${esc(base(f.p))}</b> ${l.at?'第 '+l.at.slice(1)+' 行':''}</a>`:''};
+
+function home(){
+  title('MAPLE 代码审阅','快照 '+root.built);
+  main.innerHTML=resume()+root.routes.map(r=>{const [a,b]=count(r,'mod'),[c,d]=count(r,'new');
+    return`<a class="card" href="#/${r.id}"><h2>${esc(r.name)}</h2><div>${esc(r.title)}</div><div class="s" style="font-family:var(--mono)">${esc(r.branch)}<br>${r.right.slice(0,8)} · ${r.date}</div>
+      <div class="meter"><i style="width:${100*(a+c)/(b+d)}%"></i></div><small>maple/ 主体看完 ${a+c} / ${b+d} 个文件</small></a>`}).join('')
+    +`<a class="card" href="?explain"><h2>架构与三条线路讲解</h2><small>调用链、风险、术语、互动实验</small></a>
+    <a class="card" href="#/notes"><h2>我的备注（${S.notes.length}）</h2><small>复制出来发给自己或 Claude</small></a>
+    ${Object.entries(root.docs).map(([k,[t]])=>`<a class="f" href="#/doc/${k}"><span>${esc(t)}</span><span>›</span></a>`).join('')}
+    <p class="s">这是只读快照，不会改动任何分支。看完的勾和备注只存在这台设备上。</p><button id="lock">锁定这台设备</button><p class="s">锁定只会忘掉密码，备注和勾选会留在这台设备上。</p>`;
+  $('#lock').onclick=async()=>{await idb('readwrite',s=>s.delete('key')).catch(()=>{});key=root=null;history.replaceState(null,'','#/');lock()};
+}
+
+function row(r,f){const n=notesOf(r,f).length;return`<a class="f${seen(r,f)?' done':''}" href="${fileHash(r,f)}"><b>${esc(base(f.p))}${f.s==='D'?' <span class="tag D">删除</span>':f.s==='R'?' <span class="tag R">改名</span>':''}${n?` <span class="tag">备注 ${n}</span>`:''}</b><span class="n">${stat(f)}</span>${f.t?`<span class="t">${esc(f.t)}</span>`:''}</a>`}
+function rows(r,fs){let last=null;return fs.map(f=>{const d=dir(f.p),h=d!==last?`<div class="dir">${esc(d.replace(/^maple\//,'')||'/')}</div>`:'';last=d;return h+row(r,f)}).join('')}
+function listView(r,tab){
+  tab=GROUPS.some(g=>g[0]===tab)?tab:S.tab[r.id]||'mod';change('tab',o=>({...o,[r.id]:tab}));
+  title(r.name,r.title,'#/');
+  main.innerHTML=`<div class="s" style="font-family:var(--mono)">${esc(r.branch)}<br>${r.left.slice(0,8)} → ${r.right.slice(0,8)} · ${r.ahead} 个提交${r.behind?' · 落后 '+r.behind:''}</div>
+    <p style="margin:8px 0">${resume(r)}</p><input class="field" id="q" type="search" placeholder="搜文件名或说明" aria-label="搜文件名或说明">
+    <div class="tabs" role="group" aria-label="文件分组">${GROUPS.map(([g,t])=>{const [a,b]=count(r,g);return`<button data-g="${g}" aria-pressed="${g===tab}">${t} <span class="s" style="color:inherit">${a}/${b}</span></button>`}).join('')}</div>
+    <div id="rows"></div>`;
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase(),fs=r.files.filter(f=>q?(f.p+' '+(f.o||'')+' '+f.t).toLowerCase().includes(q):f.g===tab);
+    $('.tabs').hidden=!!q;
+    $('#rows').innerHTML=rows(r,fs)+(fs.length?'':'<p>没有找到。</p>')+(q||tab!=='other'?'':(r.skipped.length?`<p class="s">另有 ${r.skipped.reduce((s,x)=>s+x[1],0)} 个证据与数据文件没有放进手机版（${r.skipped.slice(0,6).map(([e,n])=>esc(e)+' '+n).join('、')} 等），请在电脑上看。</p>`:'')+`<a class="f" href="#/${r.id}/log"><span>提交记录（${r.commits.length}）</span><span>›</span></a>`)};
+  draw();$('#q').oninput=draw;
+  $$('.tabs button').forEach(b=>b.onclick=()=>go(`#/${r.id}/${b.dataset.g}`,true));
+  const on=$('.tabs [aria-pressed=true]');$('.tabs').scrollLeft=on.offsetLeft-60;
+}
+function logView(r){title('提交记录',r.name,'#/'+r.id);main.innerHTML=r.commits.map(([sha,d,s])=>`<div class="f"><span>${esc(s)}</span><span></span><span class="s" style="font-family:var(--mono)">${sha.slice(0,8)} · ${d}</span></div>`).join('')}
+async function docView(k){const t=ticket,[name,blob]=root.docs[k];title(name,'','#/');main.innerHTML='<p>正在解密…</p>';
+  try{const html=await unseal(blob);if(t!==ticket)return;main.innerHTML=`<div class="doc">${html}</div>`;scrollTo(0,scrolls[here]||0)}catch(e){if(t===ticket)main.innerHTML=`<p class="minus">${esc(e.message)}</p>`}}
+
+/* ---------- notes */
+const code1=s=>'`'+s.trim().slice(0,120).replace(/`/g,"'")+'`';
+function markdown(){const by={};for(const n of S.notes)(by[n.r+' '+n.p]??=[]).push(n);
+  return'# MAPLE review notes\n'+Object.values(by).map(a=>{const r=root.routes.find(r=>r.id===a[0].r);return`\n## ${r?.name||a[0].r} \`${a[0].p}\`\n`+a.sort((x,y)=>x.line-y.line).map(n=>`- **L${n.line}（${n.side==='new'?'新':'旧'}）** ${code1(n.code)}  \n  ${n.text.replace(/\n/g,'\n  ')}  \n  <sub>${n.at} · ${n.cmp}</sub>`).join('\n')}).join('\n')+'\n'}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('已复制')}catch{openSheet('长按全选后复制',`<textarea class="field" readonly style="min-height:50vh">${esc(text)}</textarea>`);$('textarea',sheet).select()}}
+function notesView(){
+  title(`我的备注（${S.notes.length}）`,'','#/');
+  if(!S.notes.length)return void(main.innerHTML='<p>还没有备注。看代码时点任意一行，就能写。</p>');
+  main.innerHTML=`<div class="row"><button class="go" id="cp">复制全部</button>${navigator.share?'<button id="sh">分享…</button>':''}</div><p class="s">备注只存在这个浏览器里。很久不打开网站时，手机可能会清掉它，写完请及时复制出去。</p>`+
+    S.notes.map(n=>{const r=root.routes.find(r=>r.id===n.r),f=r?.files.find(f=>f.p===n.p),cur=f?.b.includes(n.blob);
+      return`<div class="card"><small style="font-family:var(--mono)">${esc(r?.name||n.r)} · ${esc(base(n.p))} · ${n.side==='new'?'新':'旧'} L${n.line}</small><pre style="font:calc(11px*var(--z))/1.5 var(--mono);white-space:pre-wrap;margin:4px 0;color:var(--fg2)">${esc(n.code.trim())}</pre><div style="white-space:pre-wrap">${esc(n.text)}</div>
+        <div class="row" style="margin-bottom:0">${cur?`<button data-go="${esc(fileHash(r,f,(n.side==='new'?'n':'o')+n.line))}">看代码</button>`:'<small>这个文件后来改过，行号可能对不上。</small>'}<button data-rm="${n.id}">删除</button></div></div>`}).join('');
+  $('#cp').onclick=()=>copy(markdown());if($('#sh'))$('#sh').onclick=()=>navigator.share({title:'MAPLE 审阅备注',text:markdown()}).catch(()=>{});
+  $$('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+  $$('[data-rm]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次删除';return}change('notes',a=>a.filter(n=>n.id!==b.dataset.rm));const y=scrollY;notesView();scrollTo(0,y)});
+}
+
+/* ---------- highlighting and word diff, same rules as the desktop hub */
+const words=s=>new Set(s.split(' '));
+const KW={py:words('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case'),
+  c:words('auto bool break case char const constexpr continue default do double else enum extern float for goto if inline int long register return short signed sizeof static struct switch typedef union unsigned void volatile while __global__ __device__ __host__ __shared__ template typename class namespace using public private protected virtual nullptr true false include define ifdef ifndef endif pragma'),
+  js:words('const let var function return if else for while do break continue switch case default new this class extends import export from try catch finally throw typeof instanceof in of async await null undefined true false'),
+  json:words('true false null'),hash:words('true false')};
+const langOf=p=>{const e=p.split('.').pop().toLowerCase();return{py:'py',pyx:'py',pyi:'py',c:'c',h:'c',cpp:'c',hpp:'c',cu:'c',cuh:'c',cc:'c',js:'js',ts:'js',mjs:'js',json:'json',toml:'hash',yml:'hash',yaml:'hash',sh:'hash',cfg:'hash',ini:'hash',gitignore:'hash'}[e]||'plain'};
+function highlight(lines,lang){
+  if(lang==='plain')return lines.map(esc);
+  let state=null;const span=(c,s)=>`<span class="tk-${c}">${esc(s)}</span>`,sc=lang==='py'?'str':'com';
+  return lines.map(line=>{
+    let i=0,html='';
+    if(state){const e=line.indexOf(state);if(e<0)return span(sc,line);i=e+state.length;html=span(sc,line.slice(0,i));state=null}
+    while(i<line.length){
+      const ch=line[i],rest=line.slice(i);let m;
+      if((lang==='py'||lang==='hash')&&ch==='#'||(lang==='c'||lang==='js')&&rest.startsWith('//')){html+=span('com',rest);break}
+      if((lang==='c'||lang==='js')&&rest.startsWith('/*')){const e=rest.indexOf('*/',2);if(e<0){state='*/';html+=span('com',rest);break}html+=span('com',rest.slice(0,e+2));i+=e+2;continue}
+      if(lang==='py'&&(m=/^[rRbBuUfF]{0,2}("""|''')/.exec(rest))){const e=rest.indexOf(m[1],m[0].length);if(e<0){state=m[1];html+=span('str',rest);break}html+=span('str',rest.slice(0,e+3));i+=e+3;continue}
+      if((m=/^([rRbBuUfF]{0,2})("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)/.exec(rest))&&(!m[1]||lang==='py')){html+=span('str',m[0]);i+=m[0].length;continue}
+      if((m=/^\d[\d_]*(\.\d*)?([eE][+-]?\d+)?[jJfFlLuU]*/.exec(rest))){html+=span('num',m[0]);i+=m[0].length;continue}
+      if(lang==='py'&&i===0&&(m=/^@[\w.]+/.exec(rest))){html+=span('dec',m[0]);i+=m[0].length;continue}
+      if((m=/^[A-Za-z_]\w*/.exec(rest))){const w=m[0];
+        html+=KW[lang].has(w)?span('kw',w):lang==='py'&&(w==='self'||w==='cls')?span('self',w):/(\bdef|\bclass|\bfunction)\s*$/.test(line.slice(0,i))?span('fn',w):esc(w);i+=w.length;continue}
+      html+=esc(ch);i++;
+    }
+    return html});
+}
+function wordDiff(a,b){
+  const tok=s=>s.match(/\w+|\s+|[^\w\s]/g)||[],A=tok(a),B=tok(b),n=A.length,m=B.length;if(n*m>90000)return null;
+  const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0,j=0,oa='',ob='',da='',db='',same=0;const flush=()=>{if(da)oa+=`<del>${esc(da)}</del>`;if(db)ob+=`<ins>${esc(db)}</ins>`;da=db=''};
+  while(i<n||j<m){if(i<n&&j<m&&A[i]===B[j]){flush();oa+=esc(A[i]);ob+=esc(B[j]);same+=A[i].length;i++;j++}else if(j<m&&(i===n||dp[i][j+1]>=dp[i+1][j]))db+=B[j++];else da+=A[i++]}
+  flush();return same/Math.max(1,a.length,b.length)<.35?null:[oa,ob];
+}
+
+/* ---------- one file */
+const indentOf=s=>/^[ \t]*/.exec(s)[0],changed=l=>l[0]==='+'||l[0]==='-';
+const inside=(s,l)=>{const k=l[0]==='+'?2:0,n=l[k?2:1];return n!==null&&s[k]<=n&&n<s[k]+s[k+1]};
+const isSection=s=>s[0]===0&&s[1]===0;
+const range=s=>s[3]===1?`新 L${s[2]}`:`新 L${s[2]}–${s[2]+s[3]-1}`;
+const pos=l=>l[0]==='-'?['old',l[1]]:['new',l[2]];
+const atOf=l=>(l[0]==='-'?'o':'n')+(l[0]==='-'?l[1]:l[2]);
+
+async function fileView(r,f,at){
+  const t=ticket,i=r.files.filter(x=>x.g===f.g).indexOf(f)+1,total=count(r,f.g)[1];
+  title(base(f.p),`${r.name} · ${GROUPS.find(g=>g[0]===f.g)[1]} ${i}/${total}`,`#/${r.id}`);
+  main.className='wide';main.innerHTML='<p style="padding:14px">正在解密…</p>';scrollTo(0,0);
+  let d;try{d=await unseal(f.f)}catch(e){if(t===ticket)main.innerHTML=`<p class="minus" style="padding:14px">${esc(e.message)}</p>`;return}
+  if(t!==ticket)return;
+  const L=[];let [o,n]=d.start;
+  if(d.text)for(const s of d.text.split('\n')){const c=s[0];L.push([c,c===' '||c==='-'?o++:null,c===' '||c==='+'?n++:null,s.slice(1)])}
+  V={r,f,L,d,g:d.guide,ran:new Set(d.ran),sub:$('#ttl small').textContent};
+  prepare();draw();
+  if(at){const i=L.findIndex(l=>atOf(l)===at&&l[0]!=='\\');const j=i<0&&at[0]==='n'?L.findIndex(l=>l[2]!==null&&'n'+l[2]===at):i;if(j>=0){jump(j);$(`#code .l[data-i="${j}"]`)?.classList.add('at')}}
+}
+function prepare(){
+  const {L,f,g}=V,lang=langOf(f.p),html=V.html=[],pair=V.pair={};
+  for(const side of['-','+']){const ix=[];L.forEach((l,i)=>{if(l[0]===' '||l[0]===side)ix.push(i)});highlight(ix.map(i=>L[i][3].trimStart()),lang).forEach((h,k)=>html[ix[k]]=h)}
+  const blocks=[];for(let i=0;i<L.length;){if(!changed(L[i])){i++;continue}let j=i;while(j<L.length&&L[j][0]!==' ')j++;blocks.push([i,j]);i=j}
+  for(const [a,b] of blocks){const x=[],y=[];for(let i=a;i<b;i++)(L[i][0]==='-'?x:L[i][0]==='+'?y:[]).push(i);
+    for(let k=0;k<Math.min(x.length,y.length);k++){const p=x[k],q=y[k],w=wordDiff(L[p][3].trimStart(),L[q][3].trimStart());pair[p]=q;pair[q]=p;if(w){html[p]=w[0];html[q]=w[1]}}}
+  const hunks=V.hunks=[];for(const b of blocks){const h=hunks.at(-1);if(h&&b[0]-h[1]<=6)h[1]=b[1];else hunks.push([...b])}
+  /* each explanation sits right above the first line it talks about */
+  const tips=V.tips=new Map,add=(i,text,label)=>{if(i<0)return;const a=tips.get(i)||[];if(!a.some(x=>x[0]===text))a.push([text,label]);tips.set(i,a)};
+  if(g){for(const s of g.segments)add(L.findIndex(l=>changed(l)&&(!isSection(s)||l[0]==='+')&&inside(s,l)),s[4],isSection(s)?range(s):'');
+    for(const [k,why] of g.anchors)add(L.findIndex(l=>changed(l)&&l[3].includes(k)),why,'')}
+  let stops=[...new Set([...hunks.map(h=>h[0]),...tips.keys()])].sort((a,b)=>a-b);stops=stops.filter((s,i)=>tips.has(s)||!(stops[i+1]<=s+2));
+  /* long rewrites have few hunks: also stop at a changed def/class when the last stop is far above */
+  L.forEach((l,i)=>{if(changed(l)&&/^( {4}|\t)?(async\s+)?(def|class)\s/.test(l[3])&&!stops.some(s=>s>i-40&&s<=i+2))stops.push(i)});stops.sort((a,b)=>a-b);
+  V.stops=stops;resetShow();
+}
+function resetShow(){const {L,hunks}=V,show=V.show=new Uint8Array(L.length);if(S.whole||!hunks.length)show.fill(1);else for(const [a,b] of hunks)show.fill(1,Math.max(0,a-3),b+3)}
+function scopeName(i){
+  const {L,g}=V,l=L[i];if(!l)return'';
+  const k=l[0]==='-'?2:3,num=l[k-1];let best;
+  for(const s of g?.scopes||[]){const p=s[k];if(p&&num>=p[0]&&num<=p[1]&&(!best||p[1]-p[0]<best[k][1]-best[k][0]))best=s}
+  if(best)return best[0];
+  if(langOf(V.f.p)!=='py')return'';
+  while(i<L.length-1&&!L[i][3].trim())i++;
+  const other=l[0]==='-'?'+':'-',names=[];let ind=indentOf(L[i][3]).length+(/^\s*(async\s+)?(def|class)\s/.test(L[i][3])?1:0);
+  for(let j=i;j>=0&&ind;j--){if(L[j][0]===other)continue;const m=/^([ \t]*)(?:async\s+)?(?:def|class)\s+(\w+)/.exec(L[j][3]);if(m&&m[1].length<ind){names.unshift(m[2]);ind=m[1].length}}
+  return names.join('.');
+}
+function lineHtml(i){
+  const {L,f,r,tips,pair,html,ran}=V,l=L[i];
+  if(l[0]==='\\')return'<div class="l eof">（文件末尾没有换行）</div>';
+  const [side,num]=pos(l),ind=indentOf(l[3]),p=pair[i],moved=p!==undefined&&indentOf(L[p][3])!==ind&&html[i].trim();
+  const tip=(tips.get(i)||[]).map(([t,label])=>`<div class="tip" data-i="${i}">${label?`<small>${label}</small>`:''}${esc(t)}</div>`).join('');
+  const memo=notesOf(r,f).filter(n=>n.side===side&&n.line===num&&n.blob===f.b[side==='old'?0:1]).map(n=>`<button class="memo" data-note="${i}">📝 ${esc(n.text)}</button>`).join('');
+  return`${tip}<div class="l ${l[0]==='+'?'a':l[0]==='-'?'x':''}${l[2]&&ran.has(l[2])?' ran':''}" data-i="${i}" style="--d:${ind.replace(/\t/g,'    ').length}"><span class="n">${l[0]==='+'?'+':l[0]==='-'?'−':''}${num}</span><code>${moved?`<${side==='old'?'del':'ins'}>`:''}<i>${ind}</i>${moved?`</${side==='old'?'del':'ins'}>`:''}${html[i]||' '}</code></div>${memo}`;
+}
+function span(a,b){let out='';for(let i=a;i<b;){if(V.show[i]){out+=lineHtml(i++);continue}let j=i;while(j<b&&!V.show[j])j++;
+  const s=j<V.L.length?scopeName(j):'';out+=`<button class="gap" data-a="${i}" data-b="${j}">⋯ 展开${j-i>60?'部分，共 ':' '}${j-i} 行${s?' · '+esc(s):''}</button>`;i=j}return out}
+function codeHtml(){
+  /* chunks never split a hidden gap, so expanding one stays local */
+  const {L,show}=V,out=[];for(let a=0;a<L.length;){let b=Math.min(L.length,a+100);while(b<L.length&&!show[b])b++;let n=0;for(let i=a;i<b;i++)n+=show[i];
+    out.push(`<div class="ck" style="contain-intrinsic-size:auto ${Math.round(n*18*S.zoom*1.6)+30}px">${span(a,b)}</div>`);a=b}
+  return out.join('');
+}
+function draw(){
+  const {r,f,g,L,d}=V,list=r.files,next=nextFile();
+  const digits=String(Math.max(1,...L.slice(-3).flatMap(l=>[l[1]||0,l[2]||0]))).length+1;
+  const del=g?.deletion&&commit(g.deletion);
+  main.innerHTML=`<div class="head"><div class="p">${f.o?esc(f.o)+' → ':''}${esc(f.p)}</div><div>${stat(f)}${f.s==='A'?' · 新文件':f.s==='D'?' · 整个删除':f.s==='R'?' · 改名':''}</div>
+      <label><input type="checkbox" id="seen" ${seen(r,f)?'checked':''}>已看完</label></div>
+    ${g?`<div class="why"><p><b>现在</b> ${esc(g.after)}</p><details><summary>原来怎样、为什么改、怎么核对</summary><p><b>原来</b> ${esc(g.before)}</p><p><b>为什么</b> ${esc(g.why)}</p><p><b>代价与核对</b> ${esc(g.check)}</p>${del?`<p><b>删除它的提交</b> ${del}</p>`:''}${links(f.p+' '+g.after+' '+g.why)}</details></div>`:''}
+    ${L.length?`<div id="code" style="--g:${digits}"><div class="in">${codeHtml()}</div></div>`:`<p style="padding:14px">没有文本差异${d.mode?'，只改了文件权限':f.o?'，只是改了名字或位置':'，可能是空文件'}。</p>`}
+    <div class="end">${next?`<small>下一个没看完的</small><br><b style="font-family:var(--mono)">${esc(base(next.p))}</b>`:'这条线路的文件都看完了。'}</div>`;
+  $('#code')?.classList.toggle('nowrap',!S.wrap);$('#code')?.classList.toggle('noguide',!S.guide);
+  $('#seen').onchange=e=>{mark(r,f,e.target.checked);drawBar()};
+  bar.hidden=false;drawBar();
+}
+const nextFile=()=>{const a=V.r.files,i=a.indexOf(V.f);return[...a.slice(i+1),...a.slice(0,i)].find(f=>!seen(V.r,f))};
+function drawBar(){
+  const n=V.stops.length;
+  bar.innerHTML=`<button id="ol" ${n?'':'disabled'} aria-label="大纲">大纲<br><span id="nth"></span></button><button id="up" ${n?'':'disabled'} aria-label="上一处">↑</button><button id="dn" ${n?'':'disabled'} aria-label="下一处">↓</button><button class="go" id="ok">${seen(V.r,V.f)?'下一个文件':'看完，下一个'}</button>`;
+  $('#ol').onclick=outline;$('#up').onclick=()=>step(-1);$('#dn').onclick=()=>step(1);
+  $('#ok').onclick=()=>{mark(V.r,V.f,true);const f=nextFile();if(f)go(fileHash(V.r,f),true);else{toast('这条线路的文件都看完了');go('#/'+V.r.id)}};
+  where();
+}
+
+/* ---------- moving around in a file */
+function topLine(){const y=topbar.offsetHeight+10;for(const dy of[0,8,20])for(const x of[60,innerWidth/2]){const e=document.elementFromPoint(x,y+dy)?.closest('[data-i]');if(e)return+e.dataset.i}return null}
+function where(){
+  /* a short file cannot scroll its last stop to the top: trust the jump until the next scroll */
+  if(!V?.L.length)return;const i=V.jumped&&Math.abs(V.jumped[1]-scrollY)<2?V.jumped[0]:topLine();V.cur=i??(scrollY<200?-1:V.cur??-1);
+  $('#nth')&&($('#nth').textContent=`${V.stops.filter(s=>s<=V.cur).length}/${V.stops.length}`);
+  const s=V.cur>=0?scopeName(V.cur):'';$('#ttl small').textContent=s||V.sub;
+  clearTimeout(saveT);saveT=setTimeout(()=>V&&change('last',()=>({r:V.r.id,p:V.f.p,at:V.cur>=0?atOf(V.L[V.cur]):''})),500);
+}
+let tick=0,saveT;addEventListener('scroll',()=>{if(tick)return;tick=requestAnimationFrame(()=>{tick=0;if(V)where();else if(root&&here)scrolls[here]=scrollY})},{passive:true});
+function jump(i){
+  if(!V.show[i]){V.show.fill(1,Math.max(0,i-8),i+9);const g=$$('#code .gap').find(g=>+g.dataset.a<=i&&i<+g.dataset.b);g&&(g.outerHTML=span(+g.dataset.a,+g.dataset.b))}
+  const el=()=>S.guide&&$(`#code .tip[data-i="${i}"]`)||$(`#code .l[data-i="${i}"]`);
+  const put=()=>{const e=el();e&&scrollTo({top:e.getBoundingClientRect().top+scrollY-topbar.offsetHeight-6,behavior:'instant'})};
+  /* off-screen chunks have estimated heights, so settle over a few frames */
+  put();const v=V;let n=4;const again=()=>{if(V!==v)return;put();v.jumped=[i,scrollY];where();--n&&requestAnimationFrame(again)};requestAnimationFrame(again);
+}
+function step(k){const s=V.stops,c=V.cur??-1,t=k>0?s.find(x=>x>c):s.findLast(x=>x<c);if(t===undefined){if(k<0)scrollTo(0,0);else toast('已经是最后一处')}else jump(t)}
+function outline(){
+  const {stops,L,tips}=V,cur=stops.findLast(s=>s<=V.cur);
+  openSheet(`大纲 · ${stops.length} 处`,stops.map(i=>`<button class="o${i===cur?' at':''}" data-j="${i}"><b>${atOf(L[i]).replace('n','L').replace('o','旧 L')} ${esc(scopeName(i)||L[i][3].trim().slice(0,60))}</b><span>${esc((tips.get(i)||[])[0]?.[0]||L[i][3].trim())}</span></button>`).join(''));
+  $$('.o',sheet).forEach(b=>b.onclick=()=>{sheet.close();jump(+b.dataset.j)});$('.o.at',sheet)?.scrollIntoView({block:'center'});
+}
+main.addEventListener('click',e=>{
+  if(!V)return;const gap=e.target.closest('.gap'),line=e.target.closest('.l[data-i]'),memo=e.target.closest('[data-note]');
+  if(gap){const a=+gap.dataset.a,b=+gap.dataset.b;if(b-a<=60)V.show.fill(1,a,b);else{if(a)V.show.fill(1,a,a+30);V.show.fill(1,b-30,b)}
+    /* lines revealed above the finger must not push the code away */
+    const after=gap.nextElementSibling||gap.closest('.ck').nextElementSibling,y=after?.getBoundingClientRect().top;gap.outerHTML=span(a,b);
+    if(after&&a===0)scrollBy({top:after.getBoundingClientRect().top-y,behavior:'instant'});return}
+  if(!getSelection().isCollapsed)return;
+  if(memo)lineSheet(+memo.dataset.note);else if(line)lineSheet(+line.dataset.i);
+});
+
+/* ---------- bottom sheet */
+function openSheet(t,html){sheet.innerHTML=`<div class="sh"><header><b tabindex="-1" autofocus>${esc(t)}</b><button aria-label="关闭">✕</button></header>${html}</div>`;$('header button',sheet).onclick=()=>sheet.close();sheet.open||sheet.showModal();sheet.scrollTop=0}
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+const vv=window.visualViewport;vv?.addEventListener('resize',()=>document.documentElement.style.setProperty('--kb',(vv.scale>1.01?0:Math.max(0,innerHeight-vv.height))+'px'));
+const commit=sha=>{const c=sha&&V.r.commits.find(c=>c[0]===sha);return c&&`<code>${sha.slice(0,8)}</code> ${esc(c[2])}`};
+const links=text=>`<p>${[[`route=${V.r.id}#${V.r.id}`,V.r.name+'调用链'],...root.terms.filter(k=>new RegExp('\\b'+k+'\\b','i').test(text)).slice(0,3).map(k=>[`term=${k}#glossary`,'术语 '+k])].map(([q,t])=>`<a href="?explain&${q}">${esc(t)}</a>`).join(' · ')}</p>`;
+const HELP={format:'去掉排版和注释后，两侧语法树一致。先看可读性。',rename:'局部变量改名后结构可对齐。留意关键字参数、反射读取和日志名称。',doc:'函数主体语法树一致，只动了文档或注释。核对示例、单位和默认值。',
+  removed:'新侧同一路径没有这个同名定义。先追调用方，再判断功能是否消失。',added:'旧侧同一路径没有这个同名定义。看谁调用它，旧入口是否还在。',logic:'两侧语法结构有差异。签名、默认值、分支变化都可能影响调用方。'};
+function lineSheet(i){
+  const {L,r,f,g,pair}=V,l=L[i],[side,num]=pos(l),blob=f.b[side==='old'?0:1],p=pair[i];
+  const show=(k)=>`<pre class="${L[k][0]==='+'?'a':L[k][0]==='-'?'x':''}">${esc(L[k][3].trim()||'（空行）')}</pre>`;
+  let why='';
+  if(g&&changed(l)){
+    let a=i,b=i;while(a&&changed(L[a-1]))a--;while(b<L.length-1&&changed(L[b+1]))b++;
+    const reasons=ls=>[...new Set(g.anchors.filter(([k])=>ls.some(x=>x[3].includes(k))).map(x=>x[1]))];
+    const direct=reasons([l]),seg=g.segments.find(s=>isSection(s)&&l[0]==='+'&&inside(s,l))||g.segments.find(s=>!isSection(s)&&inside(s,l));
+    const near=seg?[seg[4]]:direct.length?[]:reasons(L.slice(Math.max(a,i-3),Math.min(b,i+3)+1));
+    why=direct.map(t=>`<p><b>这一行</b> ${esc(t)}</p>`).join('')+near.filter(t=>!direct.includes(t)).map(t=>`<p><b>${seg?'这组改动':'同段附近'}</b> ${esc(t)}</p>`).join('')||`<p><b>整个文件</b> ${esc(g.why)}</p>`;
+    const name=scopeName(i),sc=g.scopes.find(s=>s[0]===name);if(sc&&HELP[sc[1]])why+=`<p class="s">${HELP[sc[1]]}</p>`;
+  }
+  const n2=l[2],sha=g&&n2&&g.lines.find(([a,b])=>a<=n2&&n2<=b)?.[2],c=commit(sha);if(c)why+=`<p class="s">最后修改：${c}</p>`;
+  if(g)why+=links([l[3],g.after].join(' '));
+  const old=notesOf(r,f).find(n=>n.side===side&&n.line===num&&n.blob===blob),dk=[r.id,f.p,side,num,(blob||'').slice(0,10)].join('|'),draft=S.drafts[dk];
+  const keep=t=>change('drafts',o=>{const {[dk]:_,...rest}=o;return t===(old?.text||'')?rest:{...rest,[dk]:t}});
+  openSheet(`${side==='old'?'旧':'新'} L${num}${scopeName(i)?' · '+scopeName(i):''}`,`${p!==undefined&&p<i?show(p):''}${show(i)}${p!==undefined&&p>i?show(p):''}
+    ${why?`<div class="why">${why}</div>`:''}
+    <label for="nt"><b>我的备注</b></label><textarea class="field" id="nt" placeholder="例如：这里的半径要和原文核对">${esc(draft??old?.text??'')}</textarea>${draft!==undefined?'<p class="s">这是上次没保存的草稿。</p>':''}
+    <div class="row keep"><button class="go" id="sv">保存备注</button><button id="cl">复制位置和代码</button></div>`);
+  $('#nt').oninput=e=>keep(e.target.value);
+  $('#cl').onclick=()=>copy(`${r.name} ${f.p}:${num}${side==='old'?'（旧版本）':''}\n${l[3].trim()}`);
+  $('#sv').onclick=()=>{const text=$('#nt').value.trim();if(!text&&!old)return void toast('还没写内容');
+    let note;if(text){const now=new Date,z=x=>String(x).padStart(2,'0');note={id:old?.id||now.getTime().toString(36),r:r.id,p:f.p,side,line:num,blob,code:l[3].slice(0,400),text,at:`${now.getFullYear()}-${z(now.getMonth()+1)}-${z(now.getDate())} ${z(now.getHours())}:${z(now.getMinutes())}`,cmp:`${r.left.slice(0,8)}…${r.right.slice(0,8)}`}}
+    if(!change('notes',a=>[...a.filter(n=>n.id!==old?.id),...(note?[note]:[])]))return;
+    keep(old?.text||'');sheet.close();const e=$(`#code .l[data-i="${i}"]`);while(e.nextElementSibling?.matches('.memo'))e.nextElementSibling.remove();
+    if(text)e.insertAdjacentHTML('afterend',`<button class="memo" data-note="${i}">📝 ${esc(text)}</button>`);toast(text?'已保存在这台设备上':'已删除备注')};
+}
+$('#aa').onclick=()=>{
+  const opt=(k,items)=>`<div class="row">${items.map(([v,t])=>`<button data-k="${k}" data-v='${JSON.stringify(v)}' aria-pressed="${S[k]===v}">${t}</button>`).join('')}</div>`;
+  openSheet('显示设置',`字号${opt('zoom',[[1,'100%'],[1.25,'125%'],[1.5,'150%'],[1.75,'175%'],[2,'200%']])}长的代码行${opt('wrap',[[true,'自动换行'],[false,'左右滑动']])}代码上方的解释${opt('guide',[[true,'显示'],[false,'隐藏']])}没改动的代码${opt('whole',[[false,'折叠'],[true,'全部显示']])}`);
+  $$('[data-k]',sheet).forEach(b=>b.onclick=()=>{change(b.dataset.k,()=>JSON.parse(b.dataset.v));setZoom();$$(`[data-k=${b.dataset.k}]`,sheet).forEach(x=>x.setAttribute('aria-pressed',x===b));
+    if(V){const i=V.cur;if(b.dataset.k==='whole')resetShow();draw();if(i>=0)jump(i)}});
+};
+start().catch(e=>main.innerHTML=`<p class="minus" style="padding:14px">${esc(e.message)}</p>`);
+})();
+</script>
+</body>
+</html>

@@ -258,7 +258,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
   content: '';
   position: absolute;
   top: 50%;
-  left: -18px;
+  left: -13px;
   width: 1px;
   height: 12px;
   background: linear-gradient(to bottom,
@@ -312,7 +312,7 @@ button { font-family: inherit; cursor: pointer; border: none; background: none; 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: var(--space-xl);
+  gap: var(--space-lg);
 }
 
 .nav-link {
